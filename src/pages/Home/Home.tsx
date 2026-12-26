@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import CoinCard from './components/CoinCard'
 import ErrorBanner from './components/ErrorBanner'
 import LoadingSpinner from './components/LoadingSpinner'
+import RefreshBar from './components/RefreshBar'
 import SearchBar from './components/SearchBar'
 import { CoinError, fetchCoins } from './utils/coinApi'
 import type { Coin } from './utils/coinTypes'
@@ -13,43 +14,45 @@ const errorMessage = (err: unknown) =>
 
 const Home = () => {
   const [coins, setCoins] = useState<Coin[]>([])
+  const [fetchedAt, setFetchedAt] = useState<number | null>(null)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
   const [query, setQuery] = useState('')
+  const mounted = useRef(true)
 
   useEffect(() => {
-    let active = true
-
-    const load = async () => {
-      try {
-        const result = await fetchCoins()
-        if (active) setCoins(result.coins)
-      } catch (err) {
-        if (active) setError(errorMessage(err))
-      } finally {
-        if (active) setLoading(false)
-      }
-    }
-
-    load()
-
+    mounted.current = true
     return () => {
-      active = false
+      mounted.current = false
     }
   }, [])
 
-  const retry = async () => {
-    setLoading(true)
+  const load = async (force: boolean) => {
     setError('')
-
     try {
-      const result = await fetchCoins(true)
+      const result = await fetchCoins(force)
+      if (!mounted.current) return
       setCoins(result.coins)
+      setFetchedAt(result.fetchedAt)
     } catch (err) {
-      setError(errorMessage(err))
-    } finally {
-      setLoading(false)
+      if (mounted.current) setError(errorMessage(err))
     }
+  }
+
+  useEffect(() => {
+    const init = async () => {
+      await load(false)
+      if (mounted.current) setLoading(false)
+    }
+    init()
+  }, [])
+
+  const handleRefresh = async () => {
+    if (refreshing) return
+    setRefreshing(true)
+    await load(true)
+    if (mounted.current) setRefreshing(false)
   }
 
   // Filter sirf memory wali list par chalta hai, koi API call nahi
@@ -66,22 +69,29 @@ const Home = () => {
     [coins, search],
   )
 
+  const showSpinner = loading || (refreshing && coins.length === 0)
+
   return (
     <section className='max-w-5xl mx-auto px-4 py-10'>
       <h2 className='text-2xl font-bold'>Top 50 by market cap</h2>
 
-      {loading && <LoadingSpinner label='Loading prices...' />}
+      {showSpinner && <LoadingSpinner label='Loading prices...' />}
 
-      {!loading && error && (
+      {!showSpinner && error && (
         <ErrorBanner
           message={error}
-          onRetry={retry}
+          onRetry={handleRefresh}
           onDismiss={() => setError('')}
         />
       )}
 
-      {!loading && coins.length > 0 && (
+      {!showSpinner && coins.length > 0 && (
         <>
+          <RefreshBar
+            fetchedAt={fetchedAt}
+            refreshing={refreshing}
+            onRefresh={handleRefresh}
+          />
           <SearchBar value={query} onChange={setQuery} />
 
           <p className='mt-3 text-sm text-gray-500' aria-live='polite'>
@@ -108,7 +118,7 @@ const Home = () => {
         </>
       )}
 
-      {!loading && !error && coins.length === 0 && (
+      {!showSpinner && !error && coins.length === 0 && (
         <p className='mt-10 text-center text-gray-500'>No prices to show.</p>
       )}
     </section>
