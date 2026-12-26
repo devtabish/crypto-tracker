@@ -1,22 +1,22 @@
-# Weather App
+# Crypto Tracker
 
-A weather forecast web app built as Project 1 of Week 2 of my web development internship. It fetches live data from the OpenWeather API and handles errors gracefully.
+A cryptocurrency market dashboard built as Project 2 of Week 2 of my web development internship. It shows live prices from the CoinGecko public API.
 
 **Live Demo:** [your-vercel-link]
-**Repository:** https://github.com/devtabish/weather-app
+**Repository:** https://github.com/devtabish/crypto-tracker
 
 ## Features
 
-- City search with a search button and the Enter key
-- Current temperature, feels-like, humidity and wind speed
-- Condition indicators for Clear, Clouds, Rain, Mist and Snow (emoji and a matching card background)
-- Loading spinner while data is being fetched
-- Error banners with a Retry button for network and server problems
+- Live price cards for the top 50 coins by market cap (Bitcoin, Ethereum and major altcoins)
+- 24 hour trend formatting: green with an up arrow for gains, red with a down arrow for losses
+- Search by name or symbol that filters the data already in memory, with no extra API requests
+- Refresh button with a 30 second cooldown and a "last updated" time
+- Loading spinner and error banners with a Retry button
 - Responsive layout, tested from 320px mobile to desktop
 
 ## Tech Stack
 
-React, TypeScript, Vite, Tailwind CSS, OpenWeather API, deployed on Vercel.
+React, TypeScript, Vite, Tailwind CSS, CoinGecko public API, deployed on Vercel.
 
 ## Folder Structure
 
@@ -26,49 +26,39 @@ src/
 │   ├─ Header/MainNavbar.tsx
 │   └─ Footer/Footer.tsx
 ├─ pages/Home/
-│   ├─ Home.tsx                   State: weather, error, loading
+│   ├─ Home.tsx                  State: coins, loading, error, search
 │   ├─ components/
-│   │   ├─ SearchForm.tsx         Input and search button
-│   │   ├─ WeatherCard.tsx        Temperature, details, condition style
-│   │   ├─ ErrorBanner.tsx        Error message with Retry and dismiss
+│   │   ├─ CoinCard.tsx          One coin card
+│   │   ├─ TrendBadge.tsx        Green/red 24h change
+│   │   ├─ SearchBar.tsx
+│   │   ├─ RefreshBar.tsx        Refresh button, cooldown, last updated
+│   │   ├─ ErrorBanner.tsx
 │   │   └─ LoadingSpinner.tsx
 │   └─ utils/
-│       ├─ weatherApi.ts          fetchWeather (async/await, error handling)
-│       ├─ weatherTypes.ts        Types
-│       └─ conditionStyles.ts     Emoji and gradient for each condition
-├─ vite-env.d.ts                  Env variable types
-└─ routes/, BaseLayout.tsx        Routing and page layout
+│       ├─ coinApi.ts            fetchCoins with caching and error handling
+│       ├─ coinTypes.ts
+│       └─ format.ts             Price, market cap and trend formatting
+└─ routes/, BaseLayout.tsx
 ```
 
 ## How It Works
 
-- **Search:** The search box is a `<form>`, so clicking the button and pressing Enter both trigger the same `onSubmit` handler.
-- **API call:** `fetchWeather` uses `async/await` to call the OpenWeather current weather endpoint with metric units, then maps the response into a small `WeatherData` type.
-- **Defensive coding:** Input is trimmed, length-limited and cleaned before the request. The request has a 10 second timeout and is wrapped in `try/catch`. HTTP status codes (404, 401, 429, others) and unexpected response shapes each produce a clear, user-friendly message in an error banner.
-- **Race conditions:** A request id makes sure an older, slower response can never overwrite a newer search.
-- **Dynamic rendering:** The weather card is rendered from state. The condition (Rain, Clear, etc.) decides the emoji and background gradient.
-
-## Environment Variables
-
-Get a free key from [OpenWeather](https://openweathermap.org/api) and create a `.env` file in the project root:
-
-```
-VITE_WEATHER_API_KEY=your_openweather_key_here
-```
-
-`.env` is in `.gitignore` and is never committed. See `.env.example`.
+- **API integration:** `fetchCoins` calls the CoinGecko `/coins/markets` endpoint with `async/await` and maps the response into a small `Coin` type. Items with missing data are skipped instead of breaking the page.
+- **Rate limits:** The free keyless API allows only a few requests per minute. Results are cached for 30 seconds, simultaneous calls share one request, and the Refresh button has a cooldown.
+- **Search filter:** The search box filters the list that is already in state, so typing never triggers an API request.
+- **Trend formatting:** The 24h change decides the color, arrow and sign. Values that round to 0.00 and missing values are shown in grey.
+- **Defensive coding:** Network failures, timeouts, 429 and server errors, and invalid data each show a clear message. If a refresh fails, the previous prices stay on screen.
 
 ## Run Locally
 
 ```bash
-git clone https://github.com/devtabish/weather-app.git
-cd weather-app
+git clone https://github.com/devtabish/crypto-tracker.git
+cd crypto-tracker
 npm install
-# create .env with your key, then:
 npm run dev
 ```
 
-Build for production: `npm run build`
+No API key is needed. Build for production: `npm run build`
 
 ## Git Workflow
 
@@ -76,14 +66,14 @@ Work was done on the `dev` branch and merged into `main` after testing.
 
 ## Deployment
 
-Deployed on Vercel (Framework: Vite, Build: `npm run build`, Output: `dist`). The API key is set as the `VITE_WEATHER_API_KEY` environment variable in the Vercel project settings.
+Deployed on Vercel (Framework: Vite, Build: `npm run build`, Output: `dist`).
 
 ## Challenges and Learnings
 
-- [e.g. A new OpenWeather API key took a while to activate and returned 401 at first]
-- [e.g. Learned to handle every failure case (network, 404, 401, 429) instead of only the happy path]
-- [e.g. Fixed TypeScript config issues (env types, lib target)]
+- [e.g. Working with an API rate limit using caching and a refresh cooldown]
+- [e.g. Fixed TypeScript lib target errors for newer JavaScript features]
+- [e.g. Fixed a mobile overflow issue with min-w-0 and grid-cols-1]
 
 ## Screenshots
 
-[Add desktop, mobile, error banner and different weather conditions]
+[Add desktop, mobile, search and error banner views]
