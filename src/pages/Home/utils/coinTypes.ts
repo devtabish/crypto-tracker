@@ -10,3 +10,5 @@ export type Coin = {
 }
 
 export type CoinErrorKind = 'network' | 'rate-limit' | 'server' | 'bad-data'
+
+export type CoinsResult = { coins: Coin[]; fetchedAt: number }
