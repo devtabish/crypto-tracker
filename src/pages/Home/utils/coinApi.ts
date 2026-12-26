@@ -25,7 +25,6 @@ type RawCoin = {
   market_cap_rank?: unknown
 }
 
-// Kharab ya adhoora item poori list nahi todta, bas us item ko chhod diya jata hai
 const toCoin = (raw: RawCoin): Coin | null => {
   if (
     typeof raw.id !== 'string' ||

@@ -55,7 +55,6 @@ const Home = () => {
     if (mounted.current) setRefreshing(false)
   }
 
-  // Filter sirf memory wali list par chalta hai, koi API call nahi
   const search = query.trim().toLowerCase()
   const filtered = useMemo(
     () =>
