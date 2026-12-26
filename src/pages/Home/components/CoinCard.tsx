@@ -1,5 +1,6 @@
 import type { Coin } from '../utils/coinTypes'
 import { formatMarketCap, formatPrice } from '../utils/format'
+import TrendBadge from './TrendBadge'
 
 type Props = {
   coin: Coin
@@ -34,10 +35,14 @@ const CoinCard = ({ coin }: Props) => {
         )}
       </div>
 
-      <p className='mt-4 text-2xl font-bold text-gray-900'>
-        {formatPrice(coin.price)}
-      </p>
-      <p className='mt-1 text-sm text-gray-500'>
+      <div className='mt-4 flex flex-wrap items-center justify-between gap-2'>
+        <p className='text-2xl font-bold text-gray-900'>
+          {formatPrice(coin.price)}
+        </p>
+        <TrendBadge change={coin.change24h} />
+      </div>
+
+      <p className='mt-2 text-sm text-gray-500'>
         Market cap {formatMarketCap(coin.marketCap)}
       </p>
     </article>

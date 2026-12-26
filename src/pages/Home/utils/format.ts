@@ -3,7 +3,6 @@ const usd = new Intl.NumberFormat('en-US', {
   currency: 'USD',
 })
 
-// Sasti coins (jaise $0.00001234) ke liye zyada decimals
 const usdSmall = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -20,4 +19,25 @@ export const formatMarketCap = (n: number) => {
   if (n >= 1e9) return `$${(n / 1e9).toFixed(2)}B`
   if (n >= 1e6) return `$${(n / 1e6).toFixed(2)}M`
   return usd.format(n)
+}
+
+export type Trend = 'up' | 'down' | 'flat' | 'none'
+
+const round2 = (n: number) => Math.round(n * 100) / 100
+
+export const getTrend = (change: number | null): Trend => {
+  if (change === null) return 'none'
+  const r = round2(change)
+  if (r > 0) return 'up'
+  if (r < 0) return 'down'
+  return 'flat'
+}
+
+export const formatChange = (change: number | null): string => {
+  const trend = getTrend(change)
+  if (change === null || trend === 'none') return 'N/A'
+  const abs = Math.abs(round2(change)).toFixed(2)
+  if (trend === 'up') return `+${abs}%`
+  if (trend === 'down') return `-${abs}%`
+  return `${abs}%`
 }
