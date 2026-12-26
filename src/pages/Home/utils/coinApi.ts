@@ -1,7 +1,8 @@
-import type { Coin, CoinErrorKind } from './coinTypes'
+import type { Coin, CoinErrorKind, CoinsResult } from './coinTypes'
 
 const BASE_URL = 'https://api.coingecko.com/api/v3/coins/markets'
 const PER_PAGE = 50
+const CACHE_MS = 30000
 
 export class CoinError extends Error {
   kind: CoinErrorKind
@@ -24,6 +25,7 @@ type RawCoin = {
   market_cap_rank?: unknown
 }
 
+// Kharab ya adhoora item poori list nahi todta, bas us item ko chhod diya jata hai
 const toCoin = (raw: RawCoin): Coin | null => {
   if (
     typeof raw.id !== 'string' ||
@@ -49,7 +51,7 @@ const toCoin = (raw: RawCoin): Coin | null => {
   }
 }
 
-export const fetchCoins = async (): Promise<Coin[]> => {
+const requestCoins = async (): Promise<Coin[]> => {
   const params = new URLSearchParams({
     vs_currency: 'usd',
     order: 'market_cap_desc',
@@ -105,4 +107,30 @@ export const fetchCoins = async (): Promise<Coin[]> => {
     )
 
   return coins
+}
+
+let cache: CoinsResult | null = null
+let inFlight: Promise<CoinsResult> | null = null
+
+export const fetchCoins = async (force = false): Promise<CoinsResult> => {
+  const cached = cache
+  if (!force && cached && Date.now() - cached.fetchedAt < CACHE_MS)
+    return cached
+
+  const pending = inFlight
+  if (pending) return pending
+
+  const promise = (async (): Promise<CoinsResult> => {
+    try {
+      const coins = await requestCoins()
+      const result: CoinsResult = { coins, fetchedAt: Date.now() }
+      cache = result
+      return result
+    } finally {
+      inFlight = null
+    }
+  })()
+
+  inFlight = promise
+  return promise
 }
